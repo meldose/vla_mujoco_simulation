@@ -32,6 +32,18 @@ python3 g1_vla_client.py --self-test
 python3 -m unittest discover -s tests
 ```
 
+For a separate G1 Dex3 hand animation, run `python3 g1_dex3_pick.py` (or add
+`--headless`). It defaults to the blue can; use `--object block` or `--object
+ball` for the other objects. The viewer starts from the side and opens a separate
+left-wrist camera window. Use `--no-wrist-camera` to hide it or `--view default`
+for MuJoCo's default angle. The animation defaults to `--speed 4`; set `--speed 1`
+for the original speed or choose a multiplier from 0.25 to 4. Camera rendering
+and computer performance also affect elapsed time. The script expects the Unitree ROS G1 model with
+hands at `~/rosbags/unitree_ros/robots/g1_description/`; pass `--model` to
+select another copy of `g1_29dof_with_hand_rev_1_0.xml` with its meshes. An
+overhead camera detects the object during approach; the grasp uses an idealized
+attachment, not a contact-validated physical grasp.
+
 The VLA observation and state scripts produce experimental data, not a
 calibrated checkpoint state. The client saves model responses without executing
 them; state and action conventions still require independent validation.
