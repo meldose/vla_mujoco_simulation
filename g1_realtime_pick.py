@@ -27,7 +27,7 @@ HEIGHT = .795
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--object', choices=OBJECTS, default='block')
+    parser.add_argument('--object', choices=OBJECTS, default='can', help='object to pick (default: blue can)')
     parser.add_argument('--headless', action='store_true')
     parser.add_argument('--debug-contact', action='store_true', help='print simulated geometry gaps at pickup')
     parser.add_argument('--report', type=Path, help='save simulation measurements as JSON')
@@ -91,7 +91,7 @@ def main():
         total_frames = 0
         # Smooth trajectories are replanned from fresh vision measurements
         # during the approach, then the last measurement is frozen at pickup.
-        phases = [('approach', 150), ('descend', 110), ('lift', 110)]
+        phases = [('approach', 150), ('descend', 110), ('close', 50), ('lift', 110)]
         if args.hold_seconds > 0:
             phases.append(('hold', max(2, round(args.hold_seconds / .02))))
         phases += [('transfer', 110), ('lower', 110), ('withdraw', 110)]
@@ -121,10 +121,12 @@ def main():
                     print('Pickup geometry gaps in mm:', {k: round(v[0]*1000, 1) for k,v in gaps.items()}, flush=True)
                     print('Closest points:', {k: v[1].round(3).tolist() for k,v in gaps.items()}, 'object',data.xpos[body].round(3), 'wrist',data.xpos[wrist].round(3), flush=True)
                 offset = data.xpos[body].copy() - data.xpos[wrist]
+                alignment_error = float(np.linalg.norm(offset - OFFSET))
+                print(f'Grasp alignment error: {alignment_error * 1000:.1f} mm (simulator reference)', flush=True)
                 wrist_rotation = data.xmat[wrist].reshape(3, 3).copy()
                 local_offset = wrist_rotation.T @ offset
                 local_object_rotation = wrist_rotation.T @ data.xmat[body].reshape(3, 3)
-                if np.linalg.norm(offset - OFFSET) > .035:
+                if alignment_error > .010:
                     raise RuntimeError('Hand is too far from the detected object; pickup cancelled')
             for i in range(frames):
                 frame_start = time.monotonic()
@@ -151,7 +153,7 @@ def main():
                 wrist_rotation = data.xmat[wrist].reshape(3, 3)
                 current_offset = wrist_rotation @ local_offset if local_offset is not None else OFFSET
                 place = np.array([*destination, HEIGHT]) - current_offset
-                ends = {'approach': pick + up, 'descend': pick, 'lift': pick + up,
+                ends = {'approach': pick + up, 'descend': pick, 'close': pick, 'lift': pick + up,
                         'hold': phase_start, 'transfer': place + up, 'lower': place, 'withdraw': place + up}
                 u = i / (frames - 1)
                 smooth = u*u*(3-2*u)
@@ -163,7 +165,7 @@ def main():
                     j = jac[:, dofs]
                     delta = j.T @ np.linalg.solve(j @ j.T + .0025*np.eye(3), target-data.xpos[wrist])
                     data.qpos[qadr] = np.clip(data.qpos[qadr] + np.clip(delta, -.04, .04), model.jnt_range[joints, 0], model.jnt_range[joints, 1])
-                closure = .8*u if phase == 'descend' else (.8 if phase in ('lift','hold','transfer','lower') else (.8*(1-u) if phase == 'withdraw' else 0))
+                closure = .8*smooth if phase == 'close' else (.8 if phase in ('lift','hold','transfer','lower') else (.8*(1-smooth) if phase == 'withdraw' else 0))
                 data.qpos[finger_qadr] = closure * closed
                 mujoco.mj_forward(model, data)
                 if phase in ('lift', 'hold', 'transfer', 'lower'):
@@ -193,6 +195,7 @@ def main():
                       'camera_reference': 'MuJoCo ground truth; XY surface-to-object-center comparison',
                       'initial_camera_xy_error_m': initial_xy_error,
                       'max_camera_xy_error_m': max(detection_errors),
+                      'grasp_alignment_error_m': alignment_error,
                       'accepted_camera_updates': accepted_updates, 'rejected_low_quality_updates': rejected_updates,
                       'hold_nominal_seconds': args.hold_seconds, 'max_hold_drift_m': hold_max_drift,
                       'placement_error_m': float(error)}
