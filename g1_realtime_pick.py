@@ -15,8 +15,10 @@ import time
 import mujoco
 import numpy as np
 
+from simulation_paths import robot_assets
+
 HERE = Path(__file__).resolve().parent
-SCENE = HERE.parents[1] / 'unitree_robots/g1/inspire/scene_inspire_assisted.xml'
+SCENE = robot_assets() / 'g1/inspire/scene_inspire_assisted.xml'
 OBJECTS = {'block': ('red', (.34, .04)), 'can': ('blue', (.34, .09)), 'ball': ('yellow', (.34, .14))}
 ARM = [f'left_{part}_joint' for part in ('shoulder_pitch', 'shoulder_roll', 'shoulder_yaw', 'elbow', 'wrist_roll', 'wrist_pitch', 'wrist_yaw')]
 OFFSET = np.array([.16, .02, -.04])
@@ -95,6 +97,11 @@ def main():
         phases += [('transfer', 110), ('lower', 110), ('withdraw', 110)]
         for phase, frames in phases:
             phase_start = data.xpos[wrist].copy()
+            if phase == 'descend':
+                # The hand can hide the stationary object during descent.
+                # Use the last reliable approach measurement for this
+                # idealized simulation instead of tracking a partial blob.
+                print('Using last reliable camera position during descent (object may be occluded).', flush=True)
             if phase == 'hold':
                 hold_position = data.xpos[body].copy()
                 if hold_position[2] < HEIGHT + .10:
@@ -125,7 +132,7 @@ def main():
                     return 0
                 if total_frames % 10 == 0:
                     obs = observe()
-                    if obs and 'world_surface_xyz_m' in obs and phase in ('approach', 'descend'):
+                    if obs and 'world_surface_xyz_m' in obs and phase == 'approach':
                         candidate = np.array(obs['world_surface_xyz_m'])
                         # A shrinking color blob can mean the hand is covering
                         # the object; its visible centroid is then biased.
@@ -138,7 +145,7 @@ def main():
                             detection_errors.append(float(np.linalg.norm(candidate[:2] - data.xpos[body][:2])))
                         else:
                             rejected_updates += 1
-                    if phase in ('approach', 'descend') and total_frames - last_seen > 100:
+                    if phase == 'approach' and total_frames - last_seen > 100:
                         raise RuntimeError('Object detection lost during approach; pickup cancelled')
                 pick = np.array([*last_observation[:2], HEIGHT]) - OFFSET
                 wrist_rotation = data.xmat[wrist].reshape(3, 3)

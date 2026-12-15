@@ -52,6 +52,9 @@ def select(text, path=MODEL):
         if tuple(data['vocab'].tolist()) != VOCAB or tuple(data['classes'].tolist()) != CLASSES:
             raise ValueError('Policy vocabulary or class names do not match this script')
         weights, bias = data['weights'], data['bias']
+    if (weights.shape != (len(VOCAB), len(CLASSES)) or bias.shape != (len(CLASSES),)
+            or not np.isfinite(weights).all() or not np.isfinite(bias).all()):
+        raise ValueError('Policy weights have an invalid shape or contain non-finite values')
     x = features(text)
     if not x.any():
         raise ValueError('Instruction must name a known object or color: red block, blue can, or yellow ball')
@@ -63,6 +66,8 @@ def select(text, path=MODEL):
     probs = np.exp(logits - logits.max())
     probs /= probs.sum()
     choice = int(np.argmax(probs))
+    if choice != present[0]:
+        raise ValueError('Policy prediction conflicts with the object named in the instruction')
     if probs[choice] < .6:
         raise ValueError('The object selector is not confident enough')
     return CLASSES[choice], float(probs[choice])

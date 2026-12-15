@@ -8,10 +8,11 @@ import time
 
 import mujoco
 import mujoco.viewer
+from simulation_paths import robot_assets
 from unitree_sdk2py.core.channel import ChannelFactoryInitialize, ChannelSubscriber
 from unitree_sdk2py.idl.unitree_go.msg.dds_ import LowState_, SportModeState_
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = robot_assets()
 JOINTS = [f'{leg}_{joint}_joint' for leg in ('FR', 'FL', 'RR', 'RL')
           for joint in ('hip', 'thigh', 'calf')]
 lock = threading.Lock()
@@ -62,7 +63,7 @@ def main():
           'No position estimates received; the body will stay in place.', flush=True)
     if args.check:
         return 0
-    model = mujoco.MjModel.from_xml_path(str(ROOT / 'unitree_robots/go2/scene.xml'))
+    model = mujoco.MjModel.from_xml_path(str(ROOT / 'go2/scene.xml'))
     data = mujoco.MjData(model)
     addresses = [model.jnt_qposadr[model.joint(name).id] for name in JOINTS]
     data.qpos[:3] = [0, 0, 0.35]

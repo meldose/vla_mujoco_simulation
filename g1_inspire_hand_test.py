@@ -11,7 +11,9 @@ import time
 import mujoco
 import numpy as np
 
-SCENE = Path(__file__).resolve().parents[2] / 'unitree_robots/g1/inspire/scene_inspire_pick.xml'
+from simulation_paths import robot_assets
+
+SCENE = robot_assets() / 'g1/inspire/scene_inspire_pick.xml'
 
 
 def main():

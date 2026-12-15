@@ -10,9 +10,11 @@ import cv2
 import mujoco
 import numpy as np
 
+from simulation_paths import robot_assets
+
 from realsense_detect import detect
 
-SCENE = Path(__file__).resolve().parents[2] / 'unitree_robots/g1/inspire/scene_inspire_pick.xml'
+SCENE = robot_assets() / 'g1/inspire/scene_inspire_pick.xml'
 WIDTH, HEIGHT = 640, 480
 
 

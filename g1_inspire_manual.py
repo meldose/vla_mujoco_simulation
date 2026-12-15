@@ -8,7 +8,9 @@ import tkinter as tk
 import mujoco
 import numpy as np
 
-SCENE = Path(__file__).resolve().parents[2] / 'unitree_robots/g1/inspire/scene_inspire_pick.xml'
+from simulation_paths import robot_assets
+
+SCENE = robot_assets() / 'g1/inspire/scene_inspire_pick.xml'
 CONTROLS = [
     ('Shoulder pitch', 'left_shoulder_pitch_joint', -1.6, 1.6, 0),
     ('Shoulder roll', 'left_shoulder_roll_joint', -.5, 1.6, 0),

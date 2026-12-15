@@ -14,6 +14,8 @@ import time
 import mujoco
 import numpy as np
 
+from simulation_paths import robot_assets
+
 from unitree_sdk2py.core.channel import ChannelFactoryInitialize, ChannelPublisher
 from unitree_sdk2py.idl.default import unitree_hg_msg_dds__LowCmd_
 from unitree_sdk2py.idl.unitree_hg.msg.dds_ import LowCmd_
@@ -87,8 +89,8 @@ def boxing_pose(home, t):
 
 def main():
     require_selected_cyclonedds()
-    project = Path(__file__).resolve().parents[2]
-    home = model_home(project / "unitree_robots" / "g1" / "scene.xml")
+    project = robot_assets()
+    home = model_home(project / "g1" / "scene.xml")
 
     ChannelFactoryInitialize(1, "lo")
     publisher = ChannelPublisher("rt/lowcmd", LowCmd_)

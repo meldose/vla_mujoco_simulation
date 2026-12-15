@@ -35,8 +35,18 @@ def detect(image, color, min_area):
     if area < min_area:
         return None, mask
     x, y, w, h = cv2.boundingRect(contour)
-    return {'color': color, 'pixel': [x + w // 2, y + h // 2],
-            'bbox': [x, y, w, h], 'area_px': round(area, 1)}, mask
+    # A bounding-box centre can lie outside a crescent-shaped object or in a
+    # hole. Pick the foreground pixel nearest the contour centroid instead.
+    selected = np.zeros_like(mask)
+    cv2.drawContours(selected, [contour], -1, 255, cv2.FILLED)
+    selected = cv2.bitwise_and(selected, mask)
+    ys, xs = np.nonzero(selected)
+    moments = cv2.moments(contour)
+    cx = moments['m10'] / moments['m00'] if moments['m00'] else x + w / 2
+    cy = moments['m01'] / moments['m00'] if moments['m00'] else y + h / 2
+    index = np.argmin((xs - cx) ** 2 + (ys - cy) ** 2)
+    return {'color': color, 'pixel': [int(xs[index]), int(ys[index])],
+            'bbox': [x, y, w, h], 'area_px': round(area, 1)}, selected
 
 
 def main():

@@ -11,8 +11,10 @@ import time
 import mujoco
 import numpy as np
 
+from simulation_paths import robot_assets
 
-SCENE = Path(__file__).resolve().parents[2] / 'unitree_robots/g1/inspire/scene_inspire_pick.xml'
+
+SCENE = robot_assets() / 'g1/inspire/scene_inspire_pick.xml'
 ARM = ['left_shoulder_pitch_joint', 'left_shoulder_roll_joint', 'left_shoulder_yaw_joint',
        'left_elbow_joint', 'left_wrist_roll_joint', 'left_wrist_pitch_joint', 'left_wrist_yaw_joint']
 

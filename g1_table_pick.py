@@ -7,7 +7,9 @@ import time
 import mujoco
 import numpy as np
 
-SCENE = Path(__file__).resolve().parents[2] / "unitree_robots/g1/scene_pick.xml"
+from simulation_paths import robot_assets
+
+SCENE = robot_assets() / "g1/scene_pick.xml"
 # Allowed tabletop areas, in meters: xmin, xmax, ymin, ymax.
 PICK_AREA = (0.32, 0.36, 0.16, 0.30)
 PLACE_AREA = (0.32, 0.36, 0.04, 0.16)

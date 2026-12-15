@@ -22,6 +22,8 @@ import time
 import mujoco
 import numpy as np
 
+from simulation_paths import robot_assets
+
 from unitree_sdk2py.core.channel import ChannelFactoryInitialize, ChannelPublisher, ChannelSubscriber
 from unitree_sdk2py.idl.default import unitree_hg_msg_dds__LowCmd_
 from unitree_sdk2py.idl.unitree_hg.msg.dds_ import LowCmd_, LowState_
@@ -239,7 +241,7 @@ def main():
                         help="required acknowledgement before publishing to a physical robot")
     parser.add_argument("--dry-run", action="store_true", help="validate the IK without DDS or a running simulator")
     args = parser.parse_args()
-    model_path = Path(__file__).resolve().parents[2] / "unitree_robots" / "g1" / "scene.xml"
+    model_path = robot_assets() / "g1" / "scene.xml"
     if args.dry_run:
         dry_run(model_path)
         return
